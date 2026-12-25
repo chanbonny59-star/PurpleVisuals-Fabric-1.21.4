@@ -1,0 +1,61 @@
+package pl.purplevisuals;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
+
+public final class PurpleVisualsClient implements ClientModInitializer {
+    private static KeyBinding openGuiKey;
+    private static double previousGamma=1.0;
+    private static boolean gammaCaptured=false;
+    public void onInitializeClient(){
+        ModuleManager.load();
+        openGuiKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.purplevisuals.open",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_RIGHT_SHIFT,"category.purplevisuals"));
+        ClientTickEvents.END_CLIENT_TICK.register(client->{
+            while(openGuiKey.wasPressed()){
+                if(client.currentScreen instanceof ClickGuiScreen) client.setScreen(null);
+                else if(client.currentScreen==null) client.setScreen(new ClickGuiScreen());
+            }
+            updateFullbright(client);
+        });
+        HudRenderCallback.EVENT.register((drawContext,tickCounter)->renderHud(MinecraftClient.getInstance(),drawContext));
+    }
+    private static boolean enabled(String n){ var m=ModuleManager.find(n); return m!=null&&m.enabled; }
+    private static void updateFullbright(MinecraftClient c){
+        if(c.options==null)return;
+        if(enabled("Fullbright")){
+            if(!gammaCaptured){previousGamma=c.options.getGamma().getValue();gammaCaptured=true;}
+            c.options.getGamma().setValue(16.0);
+        } else if(gammaCaptured){c.options.getGamma().setValue(previousGamma);gammaCaptured=false;}
+    }
+    private static void renderHud(MinecraftClient c,net.minecraft.client.gui.DrawContext ctx){
+        if(c.player==null||c.world==null||c.options.hudHidden)return;
+        int y=8, purple=0xFFB36BFF;
+        if(enabled("FPS")){line(ctx,"FPS: "+c.getCurrentFps(),8,y,purple);y+=12;}
+        if(enabled("Coordinates")){var p=c.player.getPos();line(ctx,String.format("XYZ: %.1f / %.1f / %.1f",p.x,p.y,p.z),8,y,purple);y+=12;}
+        if(enabled("Keystrokes")){
+            String keys=(c.options.forwardKey.isPressed()?"[W]":" W ")+(c.options.leftKey.isPressed()?"[A]":" A ")+(c.options.backKey.isPressed()?"[S]":" S ")+(c.options.rightKey.isPressed()?"[D]":" D ")+(c.options.jumpKey.isPressed()?" [SPACE]":" SPACE ");
+            line(ctx,keys,8,y,purple);y+=12;
+        }
+        if(enabled("Armor HUD")){
+            StringBuilder b=new StringBuilder("ARMOR: ");
+            for(ItemStack s:c.player.getArmorItems()) b.append(s.isEmpty()?"-- ":s.isDamageable()? (s.getMaxDamage()-s.getDamage())+" ":"OK ");
+            line(ctx,b.toString(),8,y,purple);y+=12;
+        }
+        if(enabled("Potions HUD")) for(StatusEffectInstance e:c.player.getStatusEffects()){
+            line(ctx,e.getEffectType().value().getName().getString()+" "+(e.getAmplifier()+1)+" ("+(e.getDuration()/20)+"s)",8,y,purple);y+=12;
+        }
+    }
+    private static void line(net.minecraft.client.gui.DrawContext ctx,String s,int x,int y,int color){
+        int w=MinecraftClient.getInstance().textRenderer.getWidth(s);
+        ctx.fill(x-3,y-2,x+w+4,y+10,0x990B0712);
+        ctx.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,Text.literal(s),x,y,color);
+    }
+}
