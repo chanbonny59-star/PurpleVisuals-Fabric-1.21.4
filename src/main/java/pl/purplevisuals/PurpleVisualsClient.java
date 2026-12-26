@@ -1,6 +1,8 @@
 package pl.purplevisuals;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.option.KeyBinding;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
@@ -14,20 +16,28 @@ import net.minecraft.util.hit.EntityHitResult;
 import org.lwjgl.glfw.GLFW;
 
 public final class PurpleVisualsClient implements ClientModInitializer {
-    private static boolean guiKeyWasDown=false;
+    private static KeyBinding openGuiKey;
+    public static void setGuiKey(int key) {
+        ModuleManager.setGuiKey(key);
+        if (openGuiKey != null) {
+            openGuiKey.setBoundKey(InputUtil.fromKeyCode(key, 0));
+            KeyBinding.updateKeysByCode();
+        }
+    }
     private static double previousGamma=1.0;
     private static boolean gammaCaptured=false;
     private static LivingEntity trackedTarget=null;
     private static float previousTargetHealth=-1;
     public void onInitializeClient(){
         ModuleManager.load();
+        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.purplevisuals.open", InputUtil.Type.KEYSYM,
+            ModuleManager.guiKey(), "category.purplevisuals"));
         ClientTickEvents.END_CLIENT_TICK.register(client->{
-            boolean down=InputUtil.isKeyPressed(client.getWindow().getHandle(),ModuleManager.guiKey());
-            if(down&&!guiKeyWasDown){
+            while(openGuiKey.wasPressed()){
                 if(client.currentScreen instanceof ClickGuiScreen) client.setScreen(null);
                 else if(client.currentScreen==null) client.setScreen(new ClickGuiScreen());
             }
-            guiKeyWasDown=down;
             updateFullbright(client);
             updateTargetEffects(client);
         });
