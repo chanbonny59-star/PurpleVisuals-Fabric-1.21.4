@@ -10,6 +10,7 @@ public final class ClickGuiScreen extends Screen {
     private ModuleCategory selected=ModuleCategory.HUD;
     private int px,py,pw=650,ph=480;
     private boolean waitingForBind=false;
+    private int moduleScroll=0;
     private VisualModule editingModule;
     public ClickGuiScreen(){super(Text.literal("Purple Visuals"));}
     protected void init(){px=(width-pw)/2;py=(height-ph)/2;}
@@ -38,7 +39,9 @@ public final class ClickGuiScreen extends Screen {
             c.drawTextWithShadow(textRenderer,Text.literal("Left click: toggle  |  Right click: settings"),cx,cy+14,MUTED);
             int row=0;
             for(VisualModule m:ModuleManager.in(selected)){
-                int y=cy+38+row*43,right=px+pw-14;
+                if(row++<moduleScroll)continue;
+                int visibleRow=row-1-moduleScroll;
+                int y=cy+38+visibleRow*43,right=px+pw-14;
                 if(y+37>py+ph-48)break;
                 c.fill(cx,y,right,y+37,m.enabled?0xFF2A1A38:PANEL);
                 if(m.enabled)c.fill(cx,y,cx+3,y+37,accent);
@@ -46,7 +49,6 @@ public final class ClickGuiScreen extends Screen {
                 String status=m.implemented?(m.enabled?"ON":"OFF"):"COMING SOON";
                 c.drawTextWithShadow(textRenderer,Text.literal(status),right-textRenderer.getWidth(status)-10,y+6,m.implemented?(m.enabled?accent:MUTED):0xFFFFB45C);
                 c.drawText(textRenderer,Text.literal(m.description),cx+12,y+21,0xFF9B8AA8,false);
-                row++;
             }
         } else {
             VisualModule m=editingModule;
@@ -112,10 +114,10 @@ public final class ClickGuiScreen extends Screen {
         if(button==1){
             int cx=px+154,cy=py+58+38,row=0;
             for(VisualModule m:ModuleManager.in(selected)){
-                int y=cy+row*43;
+                if(row++<moduleScroll)continue;
+                int y=cy+(row-1-moduleScroll)*43;
                 if(y+37>py+ph-48)break;
                 if(mx>=cx&&mx<=px+pw-14&&my>=y&&my<=y+37){editingModule=m;return true;}
-                row++;
             }
             return super.mouseClicked(mx,my,button);
         }
@@ -123,19 +125,30 @@ public final class ClickGuiScreen extends Screen {
         int sx=px+12,sy=py+56,i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
             int y=sy+i*39;
-            if(mx>=sx&&mx<=sx+126&&my>=y&&my<=y+31){selected=cat;return true;}i++;
+            if(mx>=sx&&mx<=sx+126&&my>=y&&my<=y+31){selected=cat;moduleScroll=0;return true;}i++;
         }
         int cx=px+154,cy=py+58+38,row=0;
         for(VisualModule m:ModuleManager.in(selected)){
-            int y=cy+row*43;
+            if(row++<moduleScroll)continue;
+            int y=cy+(row-1-moduleScroll)*43;
             if(y+37>py+ph-48)break;
             if(mx>=cx&&mx<=px+pw-14&&my>=y&&my<=y+37){
                 if(m.implemented){m.enabled=!m.enabled;ModuleManager.save();}
                 return true;
             }
-            row++;
         }
         return super.mouseClicked(mx,my,button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX,double mouseY,double horizontalAmount,double verticalAmount){
+        if(editingModule==null && mouseX>=px+154 && mouseX<=px+pw-14 && mouseY>=py+96 && mouseY<=py+ph-48){
+            int visibleRows=Math.max(1,(ph-48-96)/43+1);
+            int maxScroll=Math.max(0,ModuleManager.in(selected).size()-visibleRows);
+            moduleScroll=Math.max(0,Math.min(maxScroll,moduleScroll-(int)Math.signum(verticalAmount)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX,mouseY,horizontalAmount,verticalAmount);
     }
     public boolean keyPressed(int keyCode,int scanCode,int modifiers){
         if(waitingForBind){
