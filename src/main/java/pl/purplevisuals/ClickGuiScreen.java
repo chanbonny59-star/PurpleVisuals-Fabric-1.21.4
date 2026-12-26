@@ -43,7 +43,7 @@ public final class ClickGuiScreen extends Screen {
                 c.fill(cx,y,right,y+37,m.enabled?0xFF2A1A38:PANEL);
                 if(m.enabled)c.fill(cx,y,cx+3,y+37,accent);
                 c.drawTextWithShadow(textRenderer,Text.literal(m.name),cx+12,y+5,m.enabled?0xFFFFFFFF:0xFFD8CCDF);
-                String status=m.implemented?(m.enabled?"ON":"OFF"):"NOT IMPLEMENTED";
+                String status=m.implemented?(m.enabled?"ON":"OFF"):"COMING SOON";
                 c.drawTextWithShadow(textRenderer,Text.literal(status),right-textRenderer.getWidth(status)-10,y+6,m.implemented?(m.enabled?accent:MUTED):0xFFFFB45C);
                 c.drawText(textRenderer,Text.literal(m.description),cx+12,y+21,0xFF9B8AA8,false);
                 row++;
