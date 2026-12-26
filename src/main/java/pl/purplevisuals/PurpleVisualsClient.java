@@ -1,29 +1,35 @@
 package pl.purplevisuals;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.hit.EntityHitResult;
 import org.lwjgl.glfw.GLFW;
 
 public final class PurpleVisualsClient implements ClientModInitializer {
-    private static KeyBinding openGuiKey;
+    private static boolean guiKeyWasDown=false;
     private static double previousGamma=1.0;
     private static boolean gammaCaptured=false;
+    private static LivingEntity trackedTarget=null;
+    private static float previousTargetHealth=-1;
     public void onInitializeClient(){
         ModuleManager.load();
-        openGuiKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.purplevisuals.open",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_RIGHT_SHIFT,"category.purplevisuals"));
         ClientTickEvents.END_CLIENT_TICK.register(client->{
-            while(openGuiKey.wasPressed()){
+            boolean down=InputUtil.isKeyPressed(client.getWindow().getHandle(),ModuleManager.guiKey());
+            if(down&&!guiKeyWasDown){
                 if(client.currentScreen instanceof ClickGuiScreen) client.setScreen(null);
                 else if(client.currentScreen==null) client.setScreen(new ClickGuiScreen());
             }
+            guiKeyWasDown=down;
             updateFullbright(client);
+            updateTargetEffects(client);
         });
         HudRenderCallback.EVENT.register((drawContext,tickCounter)->renderHud(MinecraftClient.getInstance(),drawContext));
     }
@@ -34,6 +40,25 @@ public final class PurpleVisualsClient implements ClientModInitializer {
             if(!gammaCaptured){previousGamma=c.options.getGamma().getValue();gammaCaptured=true;}
             c.options.getGamma().setValue(16.0);
         } else if(gammaCaptured){c.options.getGamma().setValue(previousGamma);gammaCaptured=false;}
+    }
+    private static void updateTargetEffects(MinecraftClient c){
+        if(c.player==null||c.world==null){trackedTarget=null;previousTargetHealth=-1;return;}
+        if(!(c.crosshairTarget instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity target) || target==c.player){
+            trackedTarget=null;previousTargetHealth=-1;return;
+        }
+        float health=target.getHealth();
+        if(trackedTarget!=target){trackedTarget=target;previousTargetHealth=health;return;}
+        if(previousTargetHealth>health && enabled("Damage Particles")){
+            for(int i=0;i<5;i++) c.world.addParticle(ParticleTypes.CRIT,target.getX()+(c.world.random.nextDouble()-.5)*.8,target.getY()+target.getHeight()*.6,target.getZ()+(c.world.random.nextDouble()-.5)*.8,0,.08,0);
+        }
+        if(previousTargetHealth>0 && health<=0 && enabled("Kill Effect")){
+            for(int i=0;i<36;i++){
+                double a=(Math.PI*2*i)/36.0, r=.65+(c.world.random.nextDouble()*.35);
+                c.world.addParticle(ParticleTypes.SOUL,target.getX()+Math.cos(a)*r,target.getY()+target.getHeight()*.5+c.world.random.nextDouble()*.8,target.getZ()+Math.sin(a)*r,Math.cos(a)*.06,.08,Math.sin(a)*.06);
+                c.world.addParticle(ParticleTypes.PORTAL,target.getX()+(c.world.random.nextDouble()-.5),target.getY()+c.world.random.nextDouble()*target.getHeight(),target.getZ()+(c.world.random.nextDouble()-.5),0,.12,0);
+            }
+        }
+        previousTargetHealth=health;
     }
     private static void renderHud(MinecraftClient c,net.minecraft.client.gui.DrawContext ctx){
         if(c.player==null||c.world==null||c.options.hudHidden)return;
