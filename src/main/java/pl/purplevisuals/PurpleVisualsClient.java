@@ -2,6 +2,13 @@ package pl.purplevisuals;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.client.option.KeyBinding;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
@@ -31,9 +38,13 @@ public final class PurpleVisualsClient implements ClientModInitializer {
     private static long cpsWindowStart=System.currentTimeMillis();
     private static LivingEntity trackedTarget=null;
     private static float previousTargetHealth=-1;
+    private static final Map<UUID,Boolean> previousGlow=new HashMap<>();
+    private static int cosmeticTick=0;
     public void onInitializeClient(){
         ModuleManager.load();
         ThemeConfig.load();
+        FriendManager.load();
+        registerFriendCommands();
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.purplevisuals.open", InputUtil.Type.KEYSYM,
             ModuleManager.guiKey(), "category.purplevisuals"));
@@ -45,8 +56,56 @@ public final class PurpleVisualsClient implements ClientModInitializer {
             updateClickCounter(client);
             updateFullbright(client);
             updateTargetEffects(client);
+            updatePlayerVisuals(client);
         });
         HudRenderCallback.EVENT.register((drawContext,tickCounter)->renderHud(MinecraftClient.getInstance(),drawContext));
+    }
+    private static void registerFriendCommands(){
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher,registryAccess)->dispatcher.register(
+            literal("pvfriend")
+                .then(literal("add").then(argument("player",StringArgumentType.word()).executes(ctx->{
+                    String name=StringArgumentType.getString(ctx,"player");
+                    boolean added=FriendManager.add(name);
+                    MinecraftClient c=MinecraftClient.getInstance();
+                    if(c.player!=null)c.player.sendMessage(Text.literal((added?"Added friend: ":"Already a friend: ")+name),false);
+                    return 1;
+                })))
+                .then(literal("remove").then(argument("player",StringArgumentType.word()).executes(ctx->{
+                    String name=StringArgumentType.getString(ctx,"player");
+                    boolean removed=FriendManager.remove(name);
+                    MinecraftClient c=MinecraftClient.getInstance();
+                    if(c.player!=null)c.player.sendMessage(Text.literal((removed?"Removed friend: ":"Friend not found: ")+name),false);
+                    return 1;
+                })))
+                .then(literal("list").executes(ctx->{
+                    MinecraftClient c=MinecraftClient.getInstance();
+                    if(c.player!=null)c.player.sendMessage(Text.literal("Friends: "+(FriendManager.all().isEmpty()?"none":String.join(", ",FriendManager.all()))),false);
+                    return 1;
+                }))
+        ));
+    }
+    private static void updatePlayerVisuals(MinecraftClient c){
+        if(c.player==null||c.world==null)return;
+        if(enabled("Player ESP")){
+            for(PlayerEntity player:c.world.getPlayers()){
+                if(player==c.player||FriendManager.isFriend(player.getGameProfile().getName()))continue;
+                previousGlow.putIfAbsent(player.getUuid(),player.isGlowing());
+                player.setGlowing(true);
+            }
+        }else{
+            for(PlayerEntity player:c.world.getPlayers()){
+                Boolean was=previousGlow.remove(player.getUuid());
+                if(was!=null)player.setGlowing(was);
+            }
+        }
+        if(enabled("China Hat")&&(++cosmeticTick%4)==0){
+            double radius=.68*ModuleSettings.size("China Hat")/100.0;
+            double y=c.player.getY()+c.player.getHeight()+.12;
+            for(int i=0;i<18;i++){
+                double a=(Math.PI*2*i)/18.0+cosmeticTick*.035;
+                c.world.addParticle(ParticleTypes.END_ROD,c.player.getX()+Math.cos(a)*radius,y,c.player.getZ()+Math.sin(a)*radius,0,.002,0);
+            }
+        }
     }
     private static void updateClickCounter(MinecraftClient c){
         if(c.getWindow()==null || c.player==null)return;
@@ -143,6 +202,15 @@ public final class PurpleVisualsClient implements ClientModInitializer {
         }
         if(enabled("Potions HUD")) for(StatusEffectInstance e:c.player.getStatusEffects()){
             line(ctx,e.getEffectType().value().getName().getString()+" "+(e.getAmplifier()+1)+" ("+(e.getDuration()/20)+"s)",8,y,ModuleSettings.color("Potions HUD"),ModuleSettings.opacity("Potions HUD"));y+=12;
+        }
+        if(enabled("Name Tags") && c.crosshairTarget instanceof EntityHitResult nameHit && nameHit.getEntity() instanceof PlayerEntity namedPlayer && namedPlayer!=c.player){
+            String tag=namedPlayer.getGameProfile().getName()+"  "+String.format("%.1f",namedPlayer.getHealth())+" HP";
+            int tagX=(c.getWindow().getScaledWidth()-c.textRenderer.getWidth(tag))/2;
+            line(ctx,tag,tagX,c.getWindow().getScaledHeight()/2+34,ModuleSettings.color("Name Tags"),ModuleSettings.opacity("Name Tags"));
+        }
+        if(enabled("Friends")&&!FriendManager.all().isEmpty()){
+            String friends="FRIENDS: "+String.join(", ",FriendManager.all());
+            line(ctx,friends,8,c.getWindow().getScaledHeight()-18,ModuleSettings.color("Friends"),ModuleSettings.opacity("Friends"));
         }
         if(enabled("Target Render") && c.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity target){
             String label=target.getName().getString()+"  "+String.format("%.1f",target.getHealth())+"/"+String.format("%.1f",target.getMaxHealth())+" HP";
