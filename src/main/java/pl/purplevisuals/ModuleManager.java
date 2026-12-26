@@ -15,10 +15,10 @@ public final class ModuleManager {
         add("Armor HUD","Shows equipped armor durability.",ModuleCategory.HUD,true);
         add("Potions HUD","Shows active potion effects.",ModuleCategory.HUD,true);
         add("CPS Counter","Counts left and right mouse clicks per second.",ModuleCategory.HUD,true);
-        add("Player ESP","Player outlines and boxes; renderer planned.",ModuleCategory.PLAYER,false);
-        add("China Hat","Cosmetic hat above your player; renderer planned.",ModuleCategory.PLAYER,false);
-        add("Name Tags","Enhanced player name tags; renderer planned.",ModuleCategory.PLAYER,false);
-        add("Friends","Friend list and friend highlighting; planned.",ModuleCategory.PLAYER,false);
+        add("Player ESP","Glowing outlines around other players; friends are excluded.",ModuleCategory.PLAYER,true);
+        add("China Hat","Animated particle halo around your own head.",ModuleCategory.PLAYER,true);
+        add("Name Tags","Displays the targeted player name and health below the crosshair.",ModuleCategory.PLAYER,true);
+        add("Friends","Persistent friend list managed with /pvfriend add, remove and list.",ModuleCategory.PLAYER,true);
         add("Fullbright","Raises client gamma while enabled.",ModuleCategory.WORLD,true);
         add("Custom Time","Override world time; renderer planned.",ModuleCategory.WORLD,false);
         add("Ambience","Custom world ambience; planned.",ModuleCategory.WORLD,false);
