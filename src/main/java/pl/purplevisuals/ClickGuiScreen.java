@@ -12,9 +12,15 @@ public final class ClickGuiScreen extends Screen {
     private boolean waitingForBind=false;
     public ClickGuiScreen(){super(Text.literal("Purple Visuals"));}
     protected void init(){px=(width-pw)/2;py=(height-ph)/2;}
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Prevent Minecraft's menu background blur/post-processing behind this custom GUI.
+        context.fill(0, 0, width, height, 0xFF05030A);
+    }
+
     public void render(DrawContext c,int mx,int my,float delta){
         // Draw an opaque backdrop ourselves. Screen.renderBackground applies the game's blur shader.
-        c.fill(0,0,width,height,0xE605030A);
+        c.fill(0,0,width,height,0xFF05030A);
         c.fill(px,py,px+pw,py+ph,DARK);
         c.fill(px,py,px+pw,py+42,0xFF21152D);
         c.fill(px,py+40,px+pw,py+43,PURPLE);
