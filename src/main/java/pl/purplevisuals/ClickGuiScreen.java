@@ -53,18 +53,20 @@ public final class ClickGuiScreen extends Screen {
             c.drawTextWithShadow(textRenderer,Text.literal(m.name+" SETTINGS"),cx,cy,accent);
             c.drawTextWithShadow(textRenderer,Text.literal("Right click a module to open this panel"),cx,cy+14,MUTED);
             boolean kill=m.name.equals("Kill Effect");
-            String[] labels=kill?new String[]{"Accent color","Effect preset","Particle count","Effect size","Opacity","Duration","Animation speed","Glow halo"}:new String[]{"Accent color","Effect size","Opacity","Animation speed"};
-            String[] fields=kill?new String[]{"color","style","count","size","opacity","duration","speed","glow"}:new String[]{"color","size","opacity","speed"};
-            String[] values=kill?new String[]{new String[]{"Purple","Pink","Cyan","Lime","Gold","Red"}[ModuleSettings.colorIndex(m.name)],ModuleSettings.effectStyleName(m.name),Integer.toString(ModuleSettings.particleCount(m.name)),ModuleSettings.size(m.name)+"%",ModuleSettings.opacity(m.name)+"%",ModuleSettings.duration(m.name)+"%",ModuleSettings.speed(m.name)+"%",ModuleSettings.glow(m.name)?"ON":"OFF"}:new String[]{new String[]{"Purple","Pink","Cyan","Lime","Gold","Red"}[ModuleSettings.colorIndex(m.name)],ModuleSettings.size(m.name)+"%",ModuleSettings.opacity(m.name)+"%",ModuleSettings.speed(m.name)+"%"};
+            boolean hit=m.name.equals("Hit Particles");
+            String[] labels=kill?new String[]{"Accent color","Effect preset","Particle count","Effect size","Opacity","Duration","Animation speed","Glow halo"}:hit?new String[]{"Accent color","Particle shape","Particle count","Particle size","Opacity","Animation speed"}:new String[]{"Accent color","Effect size","Opacity","Animation speed"};
+            String[] fields=kill?new String[]{"color","style","count","size","opacity","duration","speed","glow"}:hit?new String[]{"color","shape","count","size","opacity","speed"}:new String[]{"color","size","opacity","speed"};
+            String[] values=kill?new String[]{new String[]{"Purple","Pink","Cyan","Lime","Gold","Red"}[ModuleSettings.colorIndex(m.name)],ModuleSettings.effectStyleName(m.name),Integer.toString(ModuleSettings.particleCount(m.name)),ModuleSettings.size(m.name)+"%",ModuleSettings.opacity(m.name)+"%",ModuleSettings.duration(m.name)+"%",ModuleSettings.speed(m.name)+"%",ModuleSettings.glow(m.name)?"ON":"OFF"}:hit?new String[]{new String[]{"Purple","Pink","Cyan","Lime","Gold","Red"}[ModuleSettings.colorIndex(m.name)],ModuleSettings.hitShapeName(m.name),Integer.toString(ModuleSettings.particleCount(m.name)),ModuleSettings.size(m.name)+"%",ModuleSettings.opacity(m.name)+"%",ModuleSettings.speed(m.name)+"%"}:new String[]{new String[]{"Purple","Pink","Cyan","Lime","Gold","Red"}[ModuleSettings.colorIndex(m.name)],ModuleSettings.size(m.name)+"%",ModuleSettings.opacity(m.name)+"%",ModuleSettings.speed(m.name)+"%"};
             for(int n=0;n<labels.length;n++){
-                int y=cy+43+n*(kill?37:54);
-                c.fill(cx,y,px+pw-14,y+(kill?31:42),PANEL);
-                if(mx>=cx&&mx<=px+pw-14&&my>=y&&my<=y+(kill?31:42))c.fill(cx,y,px+pw-14,y+(kill?31:42),0xFF2D2038);
+                int step=(kill||hit)?37:54, rowHeight=(kill||hit)?31:42;
+                int y=cy+43+n*step;
+                c.fill(cx,y,px+pw-14,y+rowHeight,PANEL);
+                if(mx>=cx&&mx<=px+pw-14&&my>=y&&my<=y+rowHeight)c.fill(cx,y,px+pw-14,y+rowHeight,0xFF2D2038);
                 c.drawTextWithShadow(textRenderer,Text.literal(labels[n]),cx+12,y+5,0xFFE9E0EF);
                 String value=values[n]+"  >";
                 c.drawTextWithShadow(textRenderer,Text.literal(value),px+pw-24-textRenderer.getWidth(value),y+5,accent);
             }
-            int resetY=cy+43+labels.length*(kill?37:54);
+            int resetY=cy+43+labels.length*((kill||hit)?37:54);
             c.fill(cx,resetY,px+pw-14,resetY+30,0xFF39234B);
             c.drawTextWithShadow(textRenderer,Text.literal("RESET MODULE SETTINGS"),cx+12,resetY+10,0xFFFFFFFF);
             c.drawTextWithShadow(textRenderer,Text.literal("ESC / BACK"),cx,resetY+43,MUTED);
@@ -96,12 +98,14 @@ public final class ClickGuiScreen extends Screen {
             if(button!=0)return super.mouseClicked(mx,my,button);
             int cx=px+154,cy=py+58+43;
             boolean kill=editingModule.name.equals("Kill Effect");
-            String[] fields=kill?new String[]{"color","style","count","size","opacity","duration","speed","glow"}:new String[]{"color","size","opacity","speed"};
+            boolean hit=editingModule.name.equals("Hit Particles");
+            String[] fields=kill?new String[]{"color","style","count","size","opacity","duration","speed","glow"}:hit?new String[]{"color","shape","count","size","opacity","speed"}:new String[]{"color","size","opacity","speed"};
             for(int n=0;n<fields.length;n++){
-                int y=cy+n*(kill?37:54);
-                if(mx>=cx&&mx<=px+pw-14&&my>=y&&my<=y+(kill?31:42)){ModuleSettings.cycle(editingModule.name,fields[n]);return true;}
+                int step=(kill||hit)?37:54, rowHeight=(kill||hit)?31:42;
+                int y=cy+n*step;
+                if(mx>=cx&&mx<=px+pw-14&&my>=y&&my<=y+rowHeight){ModuleSettings.cycle(editingModule.name,fields[n]);return true;}
             }
-            int resetY=cy+fields.length*(kill?37:54);
+            int resetY=cy+fields.length*((kill||hit)?37:54);
             if(mx>=cx&&mx<=px+pw-14&&my>=resetY&&my<=resetY+30){ModuleSettings.reset(editingModule.name);return true;}
             return true;
         }
