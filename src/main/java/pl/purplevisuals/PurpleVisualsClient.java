@@ -40,6 +40,10 @@ public final class PurpleVisualsClient implements ClientModInitializer {
     private static float previousTargetHealth=-1;
     private static final Map<UUID,Boolean> previousGlow=new HashMap<>();
     private static int cosmeticTick=0;
+    private static boolean wasOnGround=true;
+    private static double lastTrailX=Double.NaN,lastTrailY=Double.NaN,lastTrailZ=Double.NaN;
+    private static LivingEntity glowingTarget=null;
+    private static boolean targetWasGlowing=false;
     public void onInitializeClient(){
         ModuleManager.load();
         ThemeConfig.load();
@@ -57,6 +61,7 @@ public final class PurpleVisualsClient implements ClientModInitializer {
             updateFullbright(client);
             updateTargetEffects(client);
             updatePlayerVisuals(client);
+            updateRenderEffects(client);
         });
         HudRenderCallback.EVENT.register((drawContext,tickCounter)->renderHud(MinecraftClient.getInstance(),drawContext));
     }
@@ -107,6 +112,35 @@ public final class PurpleVisualsClient implements ClientModInitializer {
             }
         }
     }
+    private static void updateRenderEffects(MinecraftClient c){
+        if(c.player==null||c.world==null)return;
+        boolean grounded=c.player.isOnGround();
+        if(enabled("Jump Circles")&&grounded&&!wasOnGround){
+            double radius=.72*ModuleSettings.size("Jump Circles")/100.0;
+            for(int i=0;i<36;i++){
+                double a=Math.PI*2*i/36.0;
+                c.world.addParticle(ParticleTypes.END_ROD,c.player.getX()+Math.cos(a)*radius,c.player.getY()+.06,c.player.getZ()+Math.sin(a)*radius,-Math.cos(a)*.015,0,-Math.sin(a)*.015);
+            }
+        }
+        wasOnGround=grounded;
+        if(enabled("Trails")){
+            double x=c.player.getX(),y=c.player.getY()+.12,z=c.player.getZ();
+            if(!Double.isNaN(lastTrailX)&&c.player.squaredDistanceTo(lastTrailX,lastTrailY,lastTrailZ)>.035){
+                c.world.addParticle(ParticleTypes.PORTAL,x,y,z,0,.015,0);
+                if(c.world.random.nextBoolean())c.world.addParticle(ParticleTypes.END_ROD,x,y,z,0,.025,0);
+            }
+            lastTrailX=x;lastTrailY=y;lastTrailZ=z;
+        }else{lastTrailX=Double.NaN;}
+        if(enabled("Better Glow")&&c.crosshairTarget instanceof EntityHitResult hit&&hit.getEntity() instanceof LivingEntity living&&living!=c.player){
+            if(glowingTarget!=living){
+                if(glowingTarget!=null)glowingTarget.setGlowing(targetWasGlowing);
+                glowingTarget=living;targetWasGlowing=living.isGlowing();
+            }
+            living.setGlowing(true);
+        }else if(glowingTarget!=null){
+            glowingTarget.setGlowing(targetWasGlowing);glowingTarget=null;targetWasGlowing=false;
+        }
+    }
     private static void updateClickCounter(MinecraftClient c){
         if(c.getWindow()==null || c.player==null)return;
         long handle=c.getWindow().getHandle();
@@ -133,8 +167,14 @@ public final class PurpleVisualsClient implements ClientModInitializer {
         }
         float health=target.getHealth();
         if(trackedTarget!=target){trackedTarget=target;previousTargetHealth=health;return;}
-        if(previousTargetHealth>health && enabled("Damage Particles")){
-            for(int i=0;i<5;i++) c.world.addParticle(ParticleTypes.CRIT,target.getX()+(c.world.random.nextDouble()-.5)*.8,target.getY()+target.getHeight()*.6,target.getZ()+(c.world.random.nextDouble()-.5)*.8,0,.08,0);
+        if(previousTargetHealth>health && (enabled("Damage Particles")||enabled("Hit Color"))){
+            for(int i=0;i<8;i++){
+                double x=target.getX()+(c.world.random.nextDouble()-.5)*.8;
+                double y=target.getY()+target.getHeight()*(.35+c.world.random.nextDouble()*.5);
+                double z=target.getZ()+(c.world.random.nextDouble()-.5)*.8;
+                if(enabled("Damage Particles"))c.world.addParticle(ParticleTypes.CRIT,x,y,z,0,.08,0);
+                if(enabled("Hit Color"))c.world.addParticle(ParticleTypes.DAMAGE_INDICATOR,x,y,z,0,.06,0);
+            }
         }
         if(previousTargetHealth>0 && health<=0 && enabled("Kill Effect")){
             spawnKillEffect(c,target);
