@@ -70,7 +70,7 @@ public final class HitParticleFx {
             int base = ModuleSettings.color("Hit Particles") & 0x00FFFFFF;
             int alpha = (int)(255 * alphaCurve * ModuleSettings.opacity("Hit Particles") / 100.0);
             int core = (alpha << 24) | base;
-            int glow = ((int)(Math.min(110, alpha*.48) << 24)) | base;
+            int glow = (((int)Math.min(110, alpha*.48)) << 24) | base;
             int x = (int)Math.round(p.x), y = (int)Math.round(p.y);
             int s = Math.max(3, (int)Math.round((5.5 + p.radius*2.7) * (.78 + fade*.42)));
 
