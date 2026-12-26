@@ -26,13 +26,13 @@ public final class ClickGuiScreen extends Screen {
         c.fill(px,py,px+pw,py+ph,DARK);
         c.fill(px,py,px+pw,py+42,0xFF21152D);
         c.fill(px,py+40,px+pw,py+43,accent);
-        c.drawTextWithShadow(textRenderer,Text.literal("PURPLE VISUALS"),px+16,py+16,accent);
+        c.drawTextWithShadow(textRenderer,Text.literal("accent VISUALS"),px+16,py+16,accent);
         c.drawTextWithShadow(textRenderer,Text.literal("THEME: "+ThemeConfig.themeName()),px+pw-145,py+16,accent);
         int sx=px+12, sy=py+56, i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
             int y=sy+i*39; boolean active=cat==selected;
             c.fill(sx,y,sx+126,y+31,active?0xFF39234B:PANEL);
-            if(active)c.fill(sx,y,sx+3,y+31,PURPLE);
+            if(active)c.fill(sx,y,sx+3,y+31,accent);
             c.drawTextWithShadow(textRenderer,Text.literal(cat.title),sx+13,y+11,active?0xFFFFFFFF:MUTED); i++;
         }
         int cx=px+154, cy=py+58;
@@ -43,7 +43,7 @@ public final class ClickGuiScreen extends Screen {
             int y=cy+38+row*43, right=px+pw-14;
             if(y+37>py+ph-48)break;
             c.fill(cx,y,right,y+37,m.enabled?0xFF2A1A38:PANEL);
-            if(m.enabled)c.fill(cx,y,cx+3,y+37,PURPLE);
+            if(m.enabled)c.fill(cx,y,cx+3,y+37,accent);
             c.drawTextWithShadow(textRenderer,Text.literal(m.name),cx+12,y+5,m.enabled?0xFFFFFFFF:0xFFD8CCDF);
             String st=m.implemented?(m.enabled?"ON":"OFF"):"COMING SOON";
             c.drawTextWithShadow(textRenderer,Text.literal(st),right-textRenderer.getWidth(st)-10,y+6,m.implemented?(m.enabled?accent:MUTED):0xFF806F8A);
@@ -52,7 +52,7 @@ public final class ClickGuiScreen extends Screen {
         int fy=py+ph-34;
         c.fill(px+pw-166,fy-5,px+pw-12,fy+19,waitingForBind?0xFF51316B:0xFF2A1A38);
         String bindText=waitingForBind?"PRESS A KEY":"GUI KEY: "+keyName(ModuleManager.guiKey());
-        c.drawTextWithShadow(textRenderer,Text.literal(bindText),px+pw-158,fy+2,waitingForBind?0xFFFFFFFF:PURPLE);
+        c.drawTextWithShadow(textRenderer,Text.literal(bindText),px+pw-158,fy+2,waitingForBind?0xFFFFFFFF:accent);
         c.drawTextWithShadow(textRenderer,Text.literal("HUD SCALE: "+ThemeConfig.hudScale()+"%"),px+14,fy+2,MUTED);
         c.drawTextWithShadow(textRenderer,Text.literal("OVERLAY: "+ThemeConfig.panelOpacity()+"%"),px+130,fy+2,MUTED);
         super.render(c,mx,my,delta);
