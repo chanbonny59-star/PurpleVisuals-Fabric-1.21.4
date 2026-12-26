@@ -28,6 +28,15 @@ public final class ModuleSettings {
     public static int size(String module) { load(); return clamp(number(module,"size",100),50,200); }
     public static int opacity(String module) { load(); return clamp(number(module,"opacity",100),20,100); }
     public static int speed(String module) { load(); return clamp(number(module,"speed",100),25,200); }
+    public static int effectStyle(String module) { load(); return clamp(number(module,"style",0),0,7); }
+    public static int particleCount(String module) { load(); return clamp(number(module,"count",72),24,160); }
+    public static int duration(String module) { load(); return clamp(number(module,"duration",100),50,200); }
+    public static boolean glow(String module) { load(); return Boolean.parseBoolean(DATA.getProperty(key(module,"glow"),"true")); }
+    public static String effectStyleName(String module) {
+        String[] names={"SOUL BURST","PORTAL NOVA","ARCANE RING","ELECTRIC PULSE","EMBER BLOOM","TOTEM AURA","STARFALL","PRISM SHATTER"};
+        return names[effectStyle(module)];
+    }
+
     public static int color(String module) {
         int[] colors={0xFFB36BFF,0xFFFF62C0,0xFF55DDF5,0xFF8BE36B,0xFFFFC857,0xFFFF6262};
         return colors[colorIndex(module)];
@@ -37,6 +46,10 @@ public final class ModuleSettings {
             case "color" -> (colorIndex(module)+1)%6;
             case "size" -> size(module)>=200?50:size(module)+25;
             case "opacity" -> opacity(module)>=100?20:opacity(module)+20;
+            case "style" -> (effectStyle(module)+1)%8;
+            case "count" -> particleCount(module)>=160?24:particleCount(module)+16;
+            case "duration" -> duration(module)>=200?50:duration(module)+25;
+            case "glow" -> { DATA.setProperty(key(module,"glow"),Boolean.toString(!glow(module))); save(); yield glow(module)?1:0; }
             default -> speed(module)>=200?25:speed(module)+25;
         };
         DATA.setProperty(key(module,field),Integer.toString(value));
@@ -44,7 +57,7 @@ public final class ModuleSettings {
     }
     public static void reset(String module) {
         load();
-        for(String field:new String[]{"color","size","opacity","speed"}) DATA.remove(key(module,field));
+        for(String field:new String[]{"color","size","opacity","speed","style","count","duration","glow"}) DATA.remove(key(module,field));
         save();
     }
     private static int number(String module,String field,int fallback) {
