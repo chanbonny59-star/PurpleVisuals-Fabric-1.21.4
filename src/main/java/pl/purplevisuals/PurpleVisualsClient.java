@@ -167,7 +167,7 @@ public final class PurpleVisualsClient implements ClientModInitializer {
         }
         float health=target.getHealth();
         if(trackedTarget!=target){trackedTarget=target;previousTargetHealth=health;return;}
-        if(previousTargetHealth>health && (enabled("Damage Particles")||enabled("Hit Color"))){
+        if(previousTargetHealth>health && (enabled("Damage Particles")||enabled("Hit Color")||enabled("Hit Particles"))){
             for(int i=0;i<8;i++){
                 double x=target.getX()+(c.world.random.nextDouble()-.5)*.8;
                 double y=target.getY()+target.getHeight()*(.35+c.world.random.nextDouble()*.5);
@@ -176,6 +176,7 @@ public final class PurpleVisualsClient implements ClientModInitializer {
                 if(enabled("Hit Color"))c.world.addParticle(ParticleTypes.DAMAGE_INDICATOR,x,y,z,0,.06,0);
             }
         }
+        if(previousTargetHealth>health && enabled("Hit Particles")) HitParticleFx.spawn(c,"Hit Particles");
         if(previousTargetHealth>0 && health<=0 && enabled("Kill Effect")){
             spawnKillEffect(c,target);
         }
@@ -257,6 +258,7 @@ public final class PurpleVisualsClient implements ClientModInitializer {
             int tx=(c.getWindow().getScaledWidth()-c.textRenderer.getWidth(label))/2;
             line(ctx,label,tx,c.getWindow().getScaledHeight()/2+18,ModuleSettings.color("Target Render"),ModuleSettings.opacity("Target Render"));
         }
+        if(enabled("Hit Particles")) HitParticleFx.render(ctx);
         if(enabled("Custom Crosshair")){
             int cx=c.getWindow().getScaledWidth()/2, cy=c.getWindow().getScaledHeight()/2;
             int arm=Math.max(2,ModuleSettings.size("Custom Crosshair")/20);
