@@ -30,6 +30,7 @@ public final class ModuleManager {
         add("Hands Shader","First-person hand shader; planned.",ModuleCategory.RENDER,false);
         add("Better Glow","Applies a glow outline to the entity under your crosshair.",ModuleCategory.RENDER,true);
         add("Hit Color","Emits colored impact particles when the targeted entity takes damage.",ModuleCategory.RENDER,true);
+        add("Hit Particles","Custom animated crosses, rings, snowballs, diamonds, stars and streaks on hit.",ModuleCategory.RENDER,true);
         add("Damage Particles","Purple critical particles when target takes damage.",ModuleCategory.RENDER,true);
         add("Target Render","Shows the name and health of the entity under your crosshair.",ModuleCategory.COMBAT,true);
         add("Hitboxes","Custom entity hitbox rendering; planned.",ModuleCategory.COMBAT,false);
