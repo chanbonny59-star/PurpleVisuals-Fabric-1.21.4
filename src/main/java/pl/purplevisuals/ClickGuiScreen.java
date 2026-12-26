@@ -26,7 +26,7 @@ public final class ClickGuiScreen extends Screen {
         c.fill(px,py,px+pw,py+ph,DARK);
         c.fill(px,py,px+pw,py+42,0xFF21152D);
         c.fill(px,py+40,px+pw,py+43,accent);
-        c.drawTextWithShadow(textRenderer,Text.literal("PURPLE VISUALS"),px+16,py+16,PURPLE);
+        c.drawTextWithShadow(textRenderer,Text.literal("PURPLE VISUALS"),px+16,py+16,accent);
         c.drawTextWithShadow(textRenderer,Text.literal("THEME: "+ThemeConfig.themeName()),px+pw-145,py+16,accent);
         int sx=px+12, sy=py+56, i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
@@ -46,7 +46,7 @@ public final class ClickGuiScreen extends Screen {
             if(m.enabled)c.fill(cx,y,cx+3,y+37,PURPLE);
             c.drawTextWithShadow(textRenderer,Text.literal(m.name),cx+12,y+5,m.enabled?0xFFFFFFFF:0xFFD8CCDF);
             String st=m.implemented?(m.enabled?"ON":"OFF"):"COMING SOON";
-            c.drawTextWithShadow(textRenderer,Text.literal(st),right-textRenderer.getWidth(st)-10,y+6,m.implemented?(m.enabled?PURPLE:MUTED):0xFF806F8A);
+            c.drawTextWithShadow(textRenderer,Text.literal(st),right-textRenderer.getWidth(st)-10,y+6,m.implemented?(m.enabled?accent:MUTED):0xFF806F8A);
             c.drawText(textRenderer,Text.literal(m.description),cx+12,y+21,0xFF9B8AA8,false); row++;
         }
         int fy=py+ph-34;
