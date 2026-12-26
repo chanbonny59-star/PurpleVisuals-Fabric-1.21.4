@@ -77,7 +77,7 @@ public final class ClickGuiScreen extends Screen {
     public boolean keyPressed(int keyCode,int scanCode,int modifiers){
         if(waitingForBind){
             if(keyCode==GLFW.GLFW_KEY_ESCAPE){waitingForBind=false;return true;}
-            ModuleManager.setGuiKey(keyCode);waitingForBind=false;return true;
+            PurpleVisualsClient.setGuiKey(keyCode);waitingForBind=false;return true;
         }
         if(keyCode==GLFW.GLFW_KEY_ESCAPE){close();return true;}
         return super.keyPressed(keyCode,scanCode,modifiers);
