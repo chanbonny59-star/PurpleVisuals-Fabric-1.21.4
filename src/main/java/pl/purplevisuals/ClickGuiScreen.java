@@ -8,30 +8,33 @@ import org.lwjgl.glfw.GLFW;
 public final class ClickGuiScreen extends Screen {
     private static final int DARK=0xFF0C0912, PANEL=0xFF17111F, MUTED=0xFF9B8AA8;
     private ModuleCategory selected=ModuleCategory.HUD;
-    private int px,py,pw=650,ph=480;
+    private int px,py,pw=720,ph=500;
     private boolean waitingForBind=false;
     private int moduleScroll=0;
     private VisualModule editingModule;
     public ClickGuiScreen(){super(Text.literal("Purple Visuals"));}
-    protected void init(){px=(width-pw)/2;py=(height-ph)/2;}
+    protected void init(){pw=Math.min(720,width-28);ph=Math.min(520,height-28);px=(width-pw)/2;py=(height-ph)/2;}
     @Override
     public void renderBackground(DrawContext context,int mouseX,int mouseY,float delta){
         context.fill(0,0,width,height,0xFF05030A);
     }
     public void render(DrawContext c,int mx,int my,float delta){
         int accent=ThemeConfig.accent();
-        c.fill(0,0,width,height,0xFF05030A);
-        c.fill(px,py,px+pw,py+ph,DARK);
-        c.fill(px,py,px+pw,py+42,0xFF21152D);
-        c.fill(px,py+40,px+pw,py+43,accent);
+        c.fill(0,0,width,height,0xD9050710);
+        c.fill(px-2,py-2,px+pw+2,py+ph+2,0xFF332044);
+        c.fill(px,py,px+pw,py+ph,0xF90A0811);
+        c.fill(px,py,px+pw,py+54,0xFF171020);
+        c.fill(px,py+52,px+pw,py+54,accent);
+        c.fill(px+1,py+55,px+pw-1,py+ph-1,0xFF0D0A13);
         c.drawTextWithShadow(textRenderer,Text.literal("PURPLE VISUALS"),px+16,py+16,accent);
         c.drawTextWithShadow(textRenderer,Text.literal("THEME: "+ThemeConfig.themeName()),px+pw-145,py+16,accent);
         int sx=px+12,sy=py+56,i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
             int y=sy+i*39;boolean active=cat==selected;
-            c.fill(sx,y,sx+126,y+31,active?0xFF39234B:PANEL);
-            if(active)c.fill(sx,y,sx+3,y+31,accent);
-            c.drawTextWithShadow(textRenderer,Text.literal(cat.title),sx+13,y+11,active?0xFFFFFFFF:MUTED);i++;
+            c.fill(sx,y+2,sx+132,y+33,0x99000000);
+            c.fill(sx,y,sx+132,y+31,active?0xFF281A35:0xFF13101A);
+            if(active){c.fill(sx,y,sx+3,y+31,accent);c.fill(sx+3,y,sx+132,y+1,0xFF634080);}
+            c.drawTextWithShadow(textRenderer,Text.literal(cat.title.toUpperCase()),sx+13,y+11,active?0xFFFFFFFF:MUTED);i++;
         }
         int cx=px+154,cy=py+58;
         if(editingModule==null){
@@ -43,12 +46,19 @@ public final class ClickGuiScreen extends Screen {
                 int visibleRow=row-1-moduleScroll;
                 int y=cy+38+visibleRow*43,right=px+pw-14;
                 if(y+37>py+ph-48)break;
-                c.fill(cx,y,right,y+37,m.enabled?0xFF2A1A38:PANEL);
-                if(m.enabled)c.fill(cx,y,cx+3,y+37,accent);
-                c.drawTextWithShadow(textRenderer,Text.literal(m.name),cx+12,y+5,m.enabled?0xFFFFFFFF:0xFFD8CCDF);
-                String status=m.implemented?(m.enabled?"ON":"OFF"):"COMING SOON";
-                c.drawTextWithShadow(textRenderer,Text.literal(status),right-textRenderer.getWidth(status)-10,y+6,m.implemented?(m.enabled?accent:MUTED):0xFFFFB45C);
-                c.drawText(textRenderer,Text.literal(m.description),cx+12,y+21,0xFF9B8AA8,false);
+                c.fill(cx+1,y+2,right+1,y+39,0x88000000);
+                boolean hovered=mx>=cx&&mx<=right&&my>=y&&my<=y+37;
+                c.fill(cx,y,right,y+37,hovered?0xFF21182B:(m.enabled?0xFF1D1427:0xFF13101A));
+                c.fill(cx,y,cx+2,y+37,m.enabled?accent:0xFF33283D);
+                c.fill(cx+2,y,right,y+1,0xFF292033);
+                c.drawTextWithShadow(textRenderer,Text.literal(m.name),cx+13,y+5,m.enabled?0xFFFFFFFF:0xFFE0D7E8);
+                String status=m.implemented?(m.enabled?"ENABLED":"DISABLED"):"IN DEVELOPMENT";
+                int pillW=textRenderer.getWidth(status)+14;
+                int pillX=right-pillW-9;
+                int pillColor=m.implemented?(m.enabled?0xFF30203E:0xFF211B29):0xFF332719;
+                c.fill(pillX,y+5,right-9,y+19,pillColor);
+                c.drawTextWithShadow(textRenderer,Text.literal(status),pillX+7,y+8,m.implemented?(m.enabled?accent:MUTED):0xFFFFC078);
+                c.drawText(textRenderer,Text.literal(m.description),cx+13,y+22,0xFF9B8AA8,false);
             }
         } else {
             VisualModule m=editingModule;
@@ -73,6 +83,7 @@ public final class ClickGuiScreen extends Screen {
             c.drawTextWithShadow(textRenderer,Text.literal("RESET MODULE SETTINGS"),cx+12,resetY+10,0xFFFFFFFF);
             c.drawTextWithShadow(textRenderer,Text.literal("ESC / BACK"),cx,resetY+43,MUTED);
         }
+        c.fill(px+12,py+ph-43,px+pw-12,py+ph-42,0xFF30233B);
         int fy=py+ph-34;
         c.fill(px+pw-166,fy-5,px+pw-12,fy+19,waitingForBind?0xFF51316B:0xFF2A1A38);
         String bindText=waitingForBind?"PRESS A KEY":"GUI KEY: "+keyName(ModuleManager.guiKey());
