@@ -28,7 +28,9 @@ public final class ModuleSettings {
     public static int size(String module) { load(); return clamp(number(module,"size",100),50,200); }
     public static int opacity(String module) { load(); return clamp(number(module,"opacity",100),20,100); }
     public static int speed(String module) { load(); return clamp(number(module,"speed",100),25,200); }
-    public static int hitShape(String module) { load(); return clamp(number(module,"shape",0),0,5); }\n    public static String hitShapeName(String module) { return new String[]{"CROSS","RING","SNOWBALL","DIAMOND","STAR","STREAK"}[hitShape(module)]; }\n    public static int effectStyle(String module) { load(); return clamp(number(module,"style",0),0,7); }
+    public static int hitShape(String module) { load(); return clamp(number(module,"shape",0),0,5); }
+    public static String hitShapeName(String module) { return new String[]{"CROSS","RING","SNOWBALL","DIAMOND","STAR","STREAK"}[hitShape(module)]; }
+    public static int effectStyle(String module) { load(); return clamp(number(module,"style",0),0,7); }
     public static int particleCount(String module) { load(); return clamp(number(module,"count",72),24,160); }
     public static int duration(String module) { load(); return clamp(number(module,"duration",100),50,200); }
     public static boolean glow(String module) { load(); return Boolean.parseBoolean(DATA.getProperty(key(module,"glow"),"true")); }
@@ -46,7 +48,8 @@ public final class ModuleSettings {
             case "color" -> (colorIndex(module)+1)%6;
             case "size" -> size(module)>=200?50:size(module)+25;
             case "opacity" -> opacity(module)>=100?20:opacity(module)+20;
-            case "style" -> (effectStyle(module)+1)%8;\n            case "shape" -> (hitShape(module)+1)%6;
+            case "style" -> (effectStyle(module)+1)%8;
+            case "shape" -> (hitShape(module)+1)%6;
             case "count" -> particleCount(module)>=160?24:particleCount(module)+16;
             case "duration" -> duration(module)>=200?50:duration(module)+25;
             case "glow" -> { DATA.setProperty(key(module,"glow"),Boolean.toString(!glow(module))); save(); yield glow(module)?1:0; }
