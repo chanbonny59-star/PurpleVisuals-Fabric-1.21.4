@@ -1,60 +1,86 @@
 package pl.purplevisuals;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 public final class ClickGuiScreen extends Screen {
-    private static final int PURPLE=0xFFB36BFF, DARK=0xF20C0912, PANEL=0xFF17111F, MUTED=0xFF9B8AA8;
+    private static final int PURPLE=0xFFB36BFF, DARK=0xFF0C0912, PANEL=0xFF17111F, MUTED=0xFF9B8AA8;
     private ModuleCategory selected=ModuleCategory.HUD;
-    private int px,py,pw=440,ph=310;
+    private int px,py,pw=560,ph=390;
+    private boolean waitingForBind=false;
     public ClickGuiScreen(){super(Text.literal("Purple Visuals"));}
     protected void init(){px=(width-pw)/2;py=(height-ph)/2;}
     public void render(DrawContext c,int mx,int my,float delta){
-        renderBackground(c,mx,my,delta);
-        c.fill(0,0,width,height,0x9905000A);
+        // Draw an opaque backdrop ourselves. Screen.renderBackground applies the game's blur shader.
+        c.fill(0,0,width,height,0xE605030A);
         c.fill(px,py,px+pw,py+ph,DARK);
-        c.fill(px,py,px+pw,py+36,0xFF21152D);
-        c.fill(px,py+35,px+pw,py+37,PURPLE);
-        c.drawTextWithShadow(textRenderer,Text.literal("PURPLE VISUALS"),px+14,py+13,PURPLE);
-        c.drawTextWithShadow(textRenderer,Text.literal("1.21.4  •  FABRIC"),px+pw-112,py+13,MUTED);
-        int sx=px+10, sy=py+49, i=0;
+        c.fill(px,py,px+pw,py+42,0xFF21152D);
+        c.fill(px,py+40,px+pw,py+43,PURPLE);
+        c.drawTextWithShadow(textRenderer,Text.literal("PURPLE VISUALS"),px+16,py+16,PURPLE);
+        c.drawTextWithShadow(textRenderer,Text.literal("FABRIC 1.21.4"),px+pw-112,py+16,MUTED);
+        int sx=px+12, sy=py+56, i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
-            int y=sy+i*31; boolean active=cat==selected;
-            c.fill(sx,y,sx+112,y+25,active?0xFF39234B:PANEL);
-            if(active)c.fill(sx,y,sx+3,y+25,PURPLE);
-            c.drawTextWithShadow(textRenderer,Text.literal(cat.title),sx+12,y+8,active?0xFFFFFFFF:MUTED); i++;
+            int y=sy+i*39; boolean active=cat==selected;
+            c.fill(sx,y,sx+126,y+31,active?0xFF39234B:PANEL);
+            if(active)c.fill(sx,y,sx+3,y+31,PURPLE);
+            c.drawTextWithShadow(textRenderer,Text.literal(cat.title),sx+13,y+11,active?0xFFFFFFFF:MUTED); i++;
         }
-        int cx=px+137, cy=py+50;
+        int cx=px+154, cy=py+58;
         c.drawTextWithShadow(textRenderer,Text.literal(selected.title+" MODULES"),cx,cy,0xFFFFFFFF);
-        c.drawTextWithShadow(textRenderer,Text.literal("Click a row to toggle"),cx,cy+13,MUTED);
+        c.drawTextWithShadow(textRenderer,Text.literal("Click a module to toggle it"),cx,cy+14,MUTED);
         int row=0;
         for(VisualModule m:ModuleManager.in(selected)){
-            int y=cy+34+row*30, right=px+pw-12;
-            if(y+25>py+ph-10)break;
-            c.fill(cx,y,right,y+25,m.enabled?0xFF2A1A38:PANEL);
-            if(m.enabled)c.fill(cx,y,cx+3,y+25,PURPLE);
-            c.drawTextWithShadow(textRenderer,Text.literal(m.name),cx+10,y+4,m.enabled?0xFFFFFFFF:0xFFD8CCDF);
-            String st=m.implemented?(m.enabled?"ON":"OFF"):"PLANNED";
-            c.drawTextWithShadow(textRenderer,Text.literal(st),right-textRenderer.getWidth(st)-8,y+4,m.implemented?(m.enabled?PURPLE:MUTED):0xFF806F8A);
-            c.drawText(textRenderer,Text.literal(m.description),cx+10,y+15,0xFF8F8299,false); row++;
+            int y=cy+38+row*43, right=px+pw-14;
+            if(y+37>py+ph-48)break;
+            c.fill(cx,y,right,y+37,m.enabled?0xFF2A1A38:PANEL);
+            if(m.enabled)c.fill(cx,y,cx+3,y+37,PURPLE);
+            c.drawTextWithShadow(textRenderer,Text.literal(m.name),cx+12,y+5,m.enabled?0xFFFFFFFF:0xFFD8CCDF);
+            String st=m.implemented?(m.enabled?"ON":"OFF"):"COMING SOON";
+            c.drawTextWithShadow(textRenderer,Text.literal(st),right-textRenderer.getWidth(st)-10,y+6,m.implemented?(m.enabled?PURPLE:MUTED):0xFF806F8A);
+            c.drawText(textRenderer,Text.literal(m.description),cx+12,y+21,0xFF9B8AA8,false); row++;
         }
-        c.drawTextWithShadow(textRenderer,Text.literal("RIGHT SHIFT  •  CONFIG SAVED"),px+12,py+ph-14,MUTED);
+        int fy=py+ph-34;
+        c.fill(px+pw-166,fy-5,px+pw-12,fy+19,waitingForBind?0xFF51316B:0xFF2A1A38);
+        String bindText=waitingForBind?"PRESS A KEY":"GUI KEY: "+keyName(ModuleManager.guiKey());
+        c.drawTextWithShadow(textRenderer,Text.literal(bindText),px+pw-158,fy+2,waitingForBind?0xFFFFFFFF:PURPLE);
+        c.drawTextWithShadow(textRenderer,Text.literal("CONFIG SAVED  •  CLICK GUI KEY TO REBIND"),px+14,fy+2,MUTED);
         super.render(c,mx,my,delta);
+    }
+    private String keyName(int key){
+        if(key==GLFW.GLFW_KEY_RIGHT_SHIFT)return "RIGHT SHIFT";
+        if(key==GLFW.GLFW_KEY_LEFT_SHIFT)return "LEFT SHIFT";
+        String name=GLFW.glfwGetKeyName(key,0);
+        return name==null?"KEY "+key:name.toUpperCase();
     }
     public boolean mouseClicked(double mx,double my,int button){
         if(button!=0)return super.mouseClicked(mx,my,button);
-        int sx=px+10,sy=py+49,i=0;
+        int bindX=px+pw-166, bindY=py+ph-39;
+        if(mx>=bindX&&mx<=px+pw-12&&my>=bindY&&my<=py+ph-15){waitingForBind=true;return true;}
+        int sx=px+12,sy=py+56,i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
-            int y=sy+i*31;
-            if(mx>=sx&&mx<=sx+112&&my>=y&&my<=y+25){selected=cat;return true;} i++;
+            int y=sy+i*39;
+            if(mx>=sx&&mx<=sx+126&&my>=y&&my<=y+31){selected=cat;return true;} i++;
         }
-        int cx=px+137,cy=py+50+34,row=0;
+        int cx=px+154,cy=py+58+38,row=0;
         for(VisualModule m:ModuleManager.in(selected)){
-            int y=cy+row*30;
-            if(y+25>py+ph-10)break;
-            if(mx>=cx&&mx<=px+pw-12&&my>=y&&my<=y+25){m.enabled=!m.enabled;ModuleManager.save();return true;} row++;
+            int y=cy+row*43;
+            if(y+37>py+ph-48)break;
+            if(mx>=cx&&mx<=px+pw-14&&my>=y&&my<=y+37){
+                if(m.implemented){m.enabled=!m.enabled;ModuleManager.save();}
+                return true;
+            } row++;
         }
         return super.mouseClicked(mx,my,button);
+    }
+    public boolean keyPressed(int keyCode,int scanCode,int modifiers){
+        if(waitingForBind){
+            if(keyCode==GLFW.GLFW_KEY_ESCAPE){waitingForBind=false;return true;}
+            ModuleManager.setGuiKey(keyCode);waitingForBind=false;return true;
+        }
+        if(keyCode==GLFW.GLFW_KEY_ESCAPE){close();return true;}
+        return super.keyPressed(keyCode,scanCode,modifiers);
     }
     public boolean shouldPause(){return false;}
 }
