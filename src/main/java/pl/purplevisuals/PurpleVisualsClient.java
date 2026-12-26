@@ -26,6 +26,9 @@ public final class PurpleVisualsClient implements ClientModInitializer {
     }
     private static double previousGamma=1.0;
     private static boolean gammaCaptured=false;
+    private static boolean leftWasDown=false, rightWasDown=false;
+    private static int leftCps=0, rightCps=0;
+    private static long cpsWindowStart=System.currentTimeMillis();
     private static LivingEntity trackedTarget=null;
     private static float previousTargetHealth=-1;
     public void onInitializeClient(){
@@ -39,10 +42,22 @@ public final class PurpleVisualsClient implements ClientModInitializer {
                 if(client.currentScreen instanceof ClickGuiScreen) client.setScreen(null);
                 else if(client.currentScreen==null) client.setScreen(new ClickGuiScreen());
             }
+            updateClickCounter(client);
             updateFullbright(client);
             updateTargetEffects(client);
         });
         HudRenderCallback.EVENT.register((drawContext,tickCounter)->renderHud(MinecraftClient.getInstance(),drawContext));
+    }
+    private static void updateClickCounter(MinecraftClient c){
+        if(c.getWindow()==null || c.player==null)return;
+        long handle=c.getWindow().getHandle();
+        boolean left=org.lwjgl.glfw.GLFW.glfwGetMouseButton(handle,org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT)==org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        boolean right=org.lwjgl.glfw.GLFW.glfwGetMouseButton(handle,org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT)==org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        if(left&&!leftWasDown)leftCps++;
+        if(right&&!rightWasDown)rightCps++;
+        leftWasDown=left; rightWasDown=right;
+        long now=System.currentTimeMillis();
+        if(now-cpsWindowStart>=1000){leftCps=Math.min(leftCps,30);rightCps=Math.min(rightCps,30);cpsWindowStart=now;}
     }
     private static boolean enabled(String n){ var m=ModuleManager.find(n); return m!=null&&m.enabled; }
     private static void updateFullbright(MinecraftClient c){
@@ -78,6 +93,7 @@ public final class PurpleVisualsClient implements ClientModInitializer {
         ctx.getMatrices().scale(hudScale, hudScale, 1.0f);
         int y=8, purple=ThemeConfig.accent();
         if(enabled("FPS")){line(ctx,"FPS: "+c.getCurrentFps(),8,y,purple);y+=12;}
+        if(enabled("CPS Counter")){line(ctx,"CPS: "+leftCps+" | "+rightCps,8,y,purple);y+=12;}
         if(enabled("Coordinates")){var p=c.player.getPos();line(ctx,String.format("XYZ: %.1f / %.1f / %.1f",p.x,p.y,p.z),8,y,purple);y+=12;}
         if(enabled("Keystrokes")){
             String keys=(c.options.forwardKey.isPressed()?"[W]":" W ")+(c.options.leftKey.isPressed()?"[A]":" A ")+(c.options.backKey.isPressed()?"[S]":" S ")+(c.options.rightKey.isPressed()?"[D]":" D ")+(c.options.jumpKey.isPressed()?" [SPACE]":" SPACE ");
@@ -90,6 +106,18 @@ public final class PurpleVisualsClient implements ClientModInitializer {
         }
         if(enabled("Potions HUD")) for(StatusEffectInstance e:c.player.getStatusEffects()){
             line(ctx,e.getEffectType().value().getName().getString()+" "+(e.getAmplifier()+1)+" ("+(e.getDuration()/20)+"s)",8,y,purple);y+=12;
+        }
+        if(enabled("Target Render") && c.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity target){
+            String label=target.getName().getString()+"  "+String.format("%.1f",target.getHealth())+"/"+String.format("%.1f",target.getMaxHealth())+" HP";
+            int tx=(c.getWindow().getScaledWidth()-c.textRenderer.getWidth(label))/2;
+            line(ctx,label,tx,c.getWindow().getScaledHeight()/2+18,purple);
+        }
+        if(enabled("Custom Crosshair")){
+            int cx=c.getWindow().getScaledWidth()/2, cy=c.getWindow().getScaledHeight()/2;
+            ctx.fill(cx-1,cy-5,cx+2,cy-2,purple);
+            ctx.fill(cx-1,cy+2,cx+2,cy+5,purple);
+            ctx.fill(cx-5,cy-1,cx-2,cy+2,purple);
+            ctx.fill(cx+2,cy-1,cx+5,cy+2,purple);
         }
         ctx.getMatrices().pop();
     }
