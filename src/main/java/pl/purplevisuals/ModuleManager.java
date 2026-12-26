@@ -24,12 +24,12 @@ public final class ModuleManager {
         add("Ambience","Custom world ambience; planned.",ModuleCategory.WORLD,false);
         add("Block Highlight","Custom block selection outline; planned.",ModuleCategory.WORLD,false);
         add("Custom Crosshair","Draws a configurable purple crosshair overlay.",ModuleCategory.RENDER,true);
-        add("Jump Circles","Jump/landing ring particles; planned.",ModuleCategory.RENDER,false);
-        add("Trails","Projectile and movement trails; planned.",ModuleCategory.RENDER,false);
+        add("Jump Circles","Animated particle ring when you land after a jump.",ModuleCategory.RENDER,true);
+        add("Trails","Leaves a configurable particle trail behind your moving player.",ModuleCategory.RENDER,true);
         add("Motion Blur","Camera motion blur shader; planned.",ModuleCategory.RENDER,false);
         add("Hands Shader","First-person hand shader; planned.",ModuleCategory.RENDER,false);
-        add("Better Glow","Custom entity glow; planned.",ModuleCategory.RENDER,false);
-        add("Hit Color","Tint target on damage; planned.",ModuleCategory.RENDER,false);
+        add("Better Glow","Applies a glow outline to the entity under your crosshair.",ModuleCategory.RENDER,true);
+        add("Hit Color","Emits colored impact particles when the targeted entity takes damage.",ModuleCategory.RENDER,true);
         add("Damage Particles","Purple critical particles when target takes damage.",ModuleCategory.RENDER,true);
         add("Target Render","Shows the name and health of the entity under your crosshair.",ModuleCategory.COMBAT,true);
         add("Hitboxes","Custom entity hitbox rendering; planned.",ModuleCategory.COMBAT,false);
