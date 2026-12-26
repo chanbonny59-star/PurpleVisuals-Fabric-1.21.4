@@ -14,7 +14,7 @@ public final class ModuleManager {
         add("Keystrokes","Shows WASD and jump key states.",ModuleCategory.HUD,true);
         add("Armor HUD","Shows equipped armor durability.",ModuleCategory.HUD,true);
         add("Potions HUD","Shows active potion effects.",ModuleCategory.HUD,true);
-        add("CPS Counter","Click counter; input counter planned.",ModuleCategory.HUD,false);
+        add("CPS Counter","Counts left and right mouse clicks per second.",ModuleCategory.HUD,true);
         add("Player ESP","Player outlines and boxes; renderer planned.",ModuleCategory.PLAYER,false);
         add("China Hat","Cosmetic hat above your player; renderer planned.",ModuleCategory.PLAYER,false);
         add("Name Tags","Enhanced player name tags; renderer planned.",ModuleCategory.PLAYER,false);
@@ -23,7 +23,7 @@ public final class ModuleManager {
         add("Custom Time","Override world time; renderer planned.",ModuleCategory.WORLD,false);
         add("Ambience","Custom world ambience; planned.",ModuleCategory.WORLD,false);
         add("Block Highlight","Custom block selection outline; planned.",ModuleCategory.WORLD,false);
-        add("Custom Crosshair","Custom crosshair renderer; planned.",ModuleCategory.RENDER,false);
+        add("Custom Crosshair","Draws a configurable purple crosshair overlay.",ModuleCategory.RENDER,true);
         add("Jump Circles","Jump/landing ring particles; planned.",ModuleCategory.RENDER,false);
         add("Trails","Projectile and movement trails; planned.",ModuleCategory.RENDER,false);
         add("Motion Blur","Camera motion blur shader; planned.",ModuleCategory.RENDER,false);
@@ -31,7 +31,7 @@ public final class ModuleManager {
         add("Better Glow","Custom entity glow; planned.",ModuleCategory.RENDER,false);
         add("Hit Color","Tint target on damage; planned.",ModuleCategory.RENDER,false);
         add("Damage Particles","Purple critical particles when target takes damage.",ModuleCategory.RENDER,true);
-        add("Target Render","Target portrait/render panel; planned.",ModuleCategory.COMBAT,false);
+        add("Target Render","Shows the name and health of the entity under your crosshair.",ModuleCategory.COMBAT,true);
         add("Hitboxes","Custom entity hitbox rendering; planned.",ModuleCategory.COMBAT,false);
         add("Kill Effect","Purple soul/portal burst when the aimed-at living target dies.",ModuleCategory.COMBAT,true);
         add("Sound Effects","Custom UI/game event sounds; planned.",ModuleCategory.MISC,false);
