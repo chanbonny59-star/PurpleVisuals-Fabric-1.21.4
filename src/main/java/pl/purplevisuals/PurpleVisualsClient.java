@@ -78,13 +78,50 @@ public final class PurpleVisualsClient implements ClientModInitializer {
             for(int i=0;i<5;i++) c.world.addParticle(ParticleTypes.CRIT,target.getX()+(c.world.random.nextDouble()-.5)*.8,target.getY()+target.getHeight()*.6,target.getZ()+(c.world.random.nextDouble()-.5)*.8,0,.08,0);
         }
         if(previousTargetHealth>0 && health<=0 && enabled("Kill Effect")){
-            for(int i=0;i<36;i++){
-                double a=(Math.PI*2*i)/36.0, r=.65+(c.world.random.nextDouble()*.35);
-                c.world.addParticle(ParticleTypes.SOUL,target.getX()+Math.cos(a)*r,target.getY()+target.getHeight()*.5+c.world.random.nextDouble()*.8,target.getZ()+Math.sin(a)*r,Math.cos(a)*.06,.08,Math.sin(a)*.06);
-                c.world.addParticle(ParticleTypes.PORTAL,target.getX()+(c.world.random.nextDouble()-.5),target.getY()+c.world.random.nextDouble()*target.getHeight(),target.getZ()+(c.world.random.nextDouble()-.5),0,.12,0);
-            }
+            spawnKillEffect(c,target);
         }
         previousTargetHealth=health;
+    }
+
+    private static void spawnKillEffect(MinecraftClient c, LivingEntity target){
+        if(c.world==null)return;
+        String module="Kill Effect";
+        int count=ModuleSettings.particleCount(module);
+        int style=ModuleSettings.effectStyle(module);
+        double radius=0.7*ModuleSettings.size(module)/100.0;
+        double lift=0.55*ModuleSettings.duration(module)/100.0;
+        for(int i=0;i<count;i++){
+            double angle=(Math.PI*2.0*i)/count;
+            double jitter=(c.world.random.nextDouble()-.5)*.22;
+            double x=target.getX()+Math.cos(angle)*(radius+jitter);
+            double z=target.getZ()+Math.sin(angle)*(radius+jitter);
+            double y=target.getY()+target.getHeight()*(.25+c.world.random.nextDouble()*.65);
+            double vx=Math.cos(angle)*(.025+ModuleSettings.speed(module)*.00035);
+            double vz=Math.sin(angle)*(.025+ModuleSettings.speed(module)*.00035);
+            double vy=.025+c.world.random.nextDouble()*.10;
+            switch(style){
+                case 0 -> c.world.addParticle(ParticleTypes.SOUL,x,y,z,vx,vy+lift*.05,vz);
+                case 1 -> c.world.addParticle(ParticleTypes.PORTAL,x,y,z,vx,vy+lift*.08,vz);
+                case 2 -> c.world.addParticle(ParticleTypes.ENCHANT,x,y,z,vx,vy+lift*.1,vz);
+                case 3 -> c.world.addParticle(ParticleTypes.ELECTRIC_SPARK,x,y,z,vx*2,vy*2,vz*2);
+                case 4 -> c.world.addParticle(ParticleTypes.FLAME,x,y,z,vx,vy+lift*.08,vz);
+                case 5 -> c.world.addParticle(ParticleTypes.TOTEM_OF_UNDYING,x,y,z,vx,vy+lift*.12,vz);
+                case 6 -> c.world.addParticle(ParticleTypes.END_ROD,x,y,z,vx,vy+lift*.16,vz);
+                default -> c.world.addParticle(ParticleTypes.WITCH,x,y,z,vx,vy+lift*.08,vz);
+            }
+            if(i%3==0)c.world.addParticle(ParticleTypes.CRIT,x,y,z,vx*.5,vy*.5,vz*.5);
+            if(ModuleSettings.glow(module)&&i%5==0)c.world.addParticle(ParticleTypes.GLOW,x,y,z,0,.015,0);
+        }
+        for(int ring=0;ring<2;ring++){
+            int segments=Math.max(24,count/2);
+            for(int i=0;i<segments;i++){
+                double a=(Math.PI*2*i)/segments;
+                double r=radius*(ring==0?1.0:1.55);
+                c.world.addParticle(style==3?ParticleTypes.ELECTRIC_SPARK:ParticleTypes.END_ROD,
+                    target.getX()+Math.cos(a)*r,target.getY()+.08+ring*.18,target.getZ()+Math.sin(a)*r,
+                    Math.cos(a)*.035,.015,Math.sin(a)*.035);
+            }
+        }
     }
     private static void renderHud(MinecraftClient c,net.minecraft.client.gui.DrawContext ctx){
         if(c.player==null||c.world==null||c.options.hudHidden)return;
