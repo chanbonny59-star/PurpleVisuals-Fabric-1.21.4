@@ -92,38 +92,44 @@ public final class PurpleVisualsClient implements ClientModInitializer {
         float hudScale = ThemeConfig.hudScale() / 100.0f;
         ctx.getMatrices().scale(hudScale, hudScale, 1.0f);
         int y=8, purple=ThemeConfig.accent();
-        if(enabled("FPS")){line(ctx,"FPS: "+c.getCurrentFps(),8,y,purple);y+=12;}
-        if(enabled("CPS Counter")){line(ctx,"CPS: "+leftCps+" | "+rightCps,8,y,purple);y+=12;}
-        if(enabled("Coordinates")){var p=c.player.getPos();line(ctx,String.format("XYZ: %.1f / %.1f / %.1f",p.x,p.y,p.z),8,y,purple);y+=12;}
+        if(enabled("FPS")){line(ctx,"FPS: "+c.getCurrentFps(),8,y,ModuleSettings.color("FPS"),ModuleSettings.opacity("FPS"));y+=12;}
+        if(enabled("CPS Counter")){line(ctx,"CPS: "+leftCps+" | "+rightCps,8,y,ModuleSettings.color("CPS Counter"),ModuleSettings.opacity("CPS Counter"));y+=12;}
+        if(enabled("Coordinates")){var p=c.player.getPos();line(ctx,String.format("XYZ: %.1f / %.1f / %.1f",p.x,p.y,p.z),8,y,ModuleSettings.color("Coordinates"),ModuleSettings.opacity("Coordinates"));y+=12;}
         if(enabled("Keystrokes")){
             String keys=(c.options.forwardKey.isPressed()?"[W]":" W ")+(c.options.leftKey.isPressed()?"[A]":" A ")+(c.options.backKey.isPressed()?"[S]":" S ")+(c.options.rightKey.isPressed()?"[D]":" D ")+(c.options.jumpKey.isPressed()?" [SPACE]":" SPACE ");
-            line(ctx,keys,8,y,purple);y+=12;
+            line(ctx,keys,8,y,ModuleSettings.color("Keystrokes"),ModuleSettings.opacity("Keystrokes"));y+=12;
         }
         if(enabled("Armor HUD")){
             StringBuilder b=new StringBuilder("ARMOR: ");
             for(ItemStack s:c.player.getArmorItems()) b.append(s.isEmpty()?"-- ":s.isDamageable()? (s.getMaxDamage()-s.getDamage())+" ":"OK ");
-            line(ctx,b.toString(),8,y,purple);y+=12;
+            line(ctx,b.toString(),8,y,ModuleSettings.color("Armor HUD"),ModuleSettings.opacity("Armor HUD"));y+=12;
         }
         if(enabled("Potions HUD")) for(StatusEffectInstance e:c.player.getStatusEffects()){
-            line(ctx,e.getEffectType().value().getName().getString()+" "+(e.getAmplifier()+1)+" ("+(e.getDuration()/20)+"s)",8,y,purple);y+=12;
+            line(ctx,e.getEffectType().value().getName().getString()+" "+(e.getAmplifier()+1)+" ("+(e.getDuration()/20)+"s)",8,y,ModuleSettings.color("Potions HUD"),ModuleSettings.opacity("Potions HUD"));y+=12;
         }
         if(enabled("Target Render") && c.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity target){
             String label=target.getName().getString()+"  "+String.format("%.1f",target.getHealth())+"/"+String.format("%.1f",target.getMaxHealth())+" HP";
             int tx=(c.getWindow().getScaledWidth()-c.textRenderer.getWidth(label))/2;
-            line(ctx,label,tx,c.getWindow().getScaledHeight()/2+18,purple);
+            line(ctx,label,tx,c.getWindow().getScaledHeight()/2+18,ModuleSettings.color("Target Render"),ModuleSettings.opacity("Target Render"));
         }
         if(enabled("Custom Crosshair")){
             int cx=c.getWindow().getScaledWidth()/2, cy=c.getWindow().getScaledHeight()/2;
-            ctx.fill(cx-1,cy-5,cx+2,cy-2,purple);
-            ctx.fill(cx-1,cy+2,cx+2,cy+5,purple);
-            ctx.fill(cx-5,cy-1,cx-2,cy+2,purple);
-            ctx.fill(cx+2,cy-1,cx+5,cy+2,purple);
+            int arm=Math.max(2,ModuleSettings.size("Custom Crosshair")/20);
+            int color=ModuleSettings.color("Custom Crosshair");
+            ctx.fill(cx-1,cy-arm-2,cx+2,cy-2,color);
+            ctx.fill(cx-1,cy+2,cx+2,cy+arm+2,color);
+            ctx.fill(cx-arm-2,cy-1,cx-2,cy+2,color);
+            ctx.fill(cx+2,cy-1,cx+arm+2,cy+2,color);
         }
         ctx.getMatrices().pop();
     }
     private static void line(net.minecraft.client.gui.DrawContext ctx,String s,int x,int y,int color){
+        line(ctx,s,x,y,color,100);
+    }
+    private static void line(net.minecraft.client.gui.DrawContext ctx,String s,int x,int y,int color,int opacity){
         int w=MinecraftClient.getInstance().textRenderer.getWidth(s);
-        ctx.fill(x-3,y-2,x+w+4,y+10,0x990B0712);
+        int alpha=(int)(0x99*Math.max(0,Math.min(100,opacity))/100.0);
+        ctx.fill(x-3,y-2,x+w+4,y+10,(alpha<<24)|0x000B0712);
         ctx.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,Text.literal(s),x,y,color);
     }
 }
