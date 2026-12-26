@@ -30,6 +30,7 @@ public final class PurpleVisualsClient implements ClientModInitializer {
     private static float previousTargetHealth=-1;
     public void onInitializeClient(){
         ModuleManager.load();
+        ThemeConfig.load();
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.purplevisuals.open", InputUtil.Type.KEYSYM,
             ModuleManager.guiKey(), "category.purplevisuals"));
@@ -72,7 +73,10 @@ public final class PurpleVisualsClient implements ClientModInitializer {
     }
     private static void renderHud(MinecraftClient c,net.minecraft.client.gui.DrawContext ctx){
         if(c.player==null||c.world==null||c.options.hudHidden)return;
-        int y=8, purple=0xFFB36BFF;
+        ctx.getMatrices().push();
+        float hudScale = ThemeConfig.hudScale() / 100.0f;
+        ctx.getMatrices().scale(hudScale, hudScale, 1.0f);
+        int y=8, purple=ThemeConfig.accent();
         if(enabled("FPS")){line(ctx,"FPS: "+c.getCurrentFps(),8,y,purple);y+=12;}
         if(enabled("Coordinates")){var p=c.player.getPos();line(ctx,String.format("XYZ: %.1f / %.1f / %.1f",p.x,p.y,p.z),8,y,purple);y+=12;}
         if(enabled("Keystrokes")){
@@ -87,6 +91,7 @@ public final class PurpleVisualsClient implements ClientModInitializer {
         if(enabled("Potions HUD")) for(StatusEffectInstance e:c.player.getStatusEffects()){
             line(ctx,e.getEffectType().value().getName().getString()+" "+(e.getAmplifier()+1)+" ("+(e.getDuration()/20)+"s)",8,y,purple);y+=12;
         }
+        ctx.getMatrices().pop();
     }
     private static void line(net.minecraft.client.gui.DrawContext ctx,String s,int x,int y,int color){
         int w=MinecraftClient.getInstance().textRenderer.getWidth(s);
