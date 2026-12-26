@@ -6,7 +6,7 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public final class ClickGuiScreen extends Screen {
-    private static final int PURPLE=0xFFB36BFF, DARK=0xFF0C0912, PANEL=0xFF17111F, MUTED=0xFF9B8AA8;
+    private static final int DARK=0xFF0C0912, PANEL=0xFF17111F, MUTED=0xFF9B8AA8;
     private ModuleCategory selected=ModuleCategory.HUD;
     private int px,py,pw=560,ph=390;
     private boolean waitingForBind=false;
@@ -19,13 +19,15 @@ public final class ClickGuiScreen extends Screen {
     }
 
     public void render(DrawContext c,int mx,int my,float delta){
-        // Draw an opaque backdrop ourselves. Screen.renderBackground applies the game's blur shader.
-        c.fill(0,0,width,height,0xFF05030A);
+        // Draw a crisp backdrop ourselves; do not invoke vanilla blur.
+        int accent=ThemeConfig.accent();
+        int backdropAlpha=(int)(255*ThemeConfig.panelOpacity()/100.0f);
+        c.fill(0,0,width,height,(backdropAlpha<<24)|0x0005030A);
         c.fill(px,py,px+pw,py+ph,DARK);
         c.fill(px,py,px+pw,py+42,0xFF21152D);
-        c.fill(px,py+40,px+pw,py+43,PURPLE);
+        c.fill(px,py+40,px+pw,py+43,accent);
         c.drawTextWithShadow(textRenderer,Text.literal("PURPLE VISUALS"),px+16,py+16,PURPLE);
-        c.drawTextWithShadow(textRenderer,Text.literal("FABRIC 1.21.4"),px+pw-112,py+16,MUTED);
+        c.drawTextWithShadow(textRenderer,Text.literal("THEME: "+ThemeConfig.themeName()),px+pw-145,py+16,accent);
         int sx=px+12, sy=py+56, i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
             int y=sy+i*39; boolean active=cat==selected;
@@ -51,7 +53,8 @@ public final class ClickGuiScreen extends Screen {
         c.fill(px+pw-166,fy-5,px+pw-12,fy+19,waitingForBind?0xFF51316B:0xFF2A1A38);
         String bindText=waitingForBind?"PRESS A KEY":"GUI KEY: "+keyName(ModuleManager.guiKey());
         c.drawTextWithShadow(textRenderer,Text.literal(bindText),px+pw-158,fy+2,waitingForBind?0xFFFFFFFF:PURPLE);
-        c.drawTextWithShadow(textRenderer,Text.literal("CONFIG SAVED  •  CLICK GUI KEY TO REBIND"),px+14,fy+2,MUTED);
+        c.drawTextWithShadow(textRenderer,Text.literal("HUD SCALE: "+ThemeConfig.hudScale()+"%"),px+14,fy+2,MUTED);
+        c.drawTextWithShadow(textRenderer,Text.literal("OVERLAY: "+ThemeConfig.panelOpacity()+"%"),px+130,fy+2,MUTED);
         super.render(c,mx,my,delta);
     }
     private String keyName(int key){
@@ -63,6 +66,9 @@ public final class ClickGuiScreen extends Screen {
     public boolean mouseClicked(double mx,double my,int button){
         if(button!=0)return super.mouseClicked(mx,my,button);
         int bindX=px+pw-166, bindY=py+ph-39;
+        if(my>=py+4&&my<=py+38&&mx>=px+pw-155&&mx<=px+pw-10){ThemeConfig.nextTheme();return true;}
+        if(my>=bindY&&my<=py+ph-15&&mx>=px+12&&mx<=px+120){ThemeConfig.changeHudScale();return true;}
+        if(my>=bindY&&my<=py+ph-15&&mx>=px+130&&mx<=px+250){ThemeConfig.changeOpacity();return true;}
         if(mx>=bindX&&mx<=px+pw-12&&my>=bindY&&my<=py+ph-15){waitingForBind=true;return true;}
         int sx=px+12,sy=py+56,i=0;
         for(ModuleCategory cat:ModuleCategory.values()){
